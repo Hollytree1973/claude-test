@@ -301,7 +301,8 @@ function buildSections(a){
 
   // Location and local environment
   let loc = [];
-  const place = L.parish && L.parish !== L.admin_district ? L.parish : L.admin_district;
+  // postcodes.io reports areas with no parish as "Westminster, unparished area", so ignore those.
+  const place = L.parish && L.parish !== L.admin_district && !/unparished/i.test(L.parish) ? L.parish : L.admin_district;
   loc.push(`The property is in ${place}, within the ${L.admin_district} local authority area${L.admin_county ? ' in ' + L.admin_county : ''}.`);
   if(a.floodKnown){
     if(a.floodZone >= 3) loc.push(`The Environment Agency's flood map places the property in Flood Zone 3. That's the highest category, meaning a 1 in 100 or greater chance of flooding from rivers each year, or 1 in 200 from the sea, before any flood defences are taken into account.`);
