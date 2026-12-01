@@ -245,7 +245,7 @@ function analyse(){
     floodKnown: s.planning && !s.planning.error,
     floodAreas: ((s.flood && s.flood.items) || []),
     bedrock, superficial, clay: isClay(bedrock) || isClay(superficial),
-    geologyKnown: !!bedrock,
+    geologyKnown: !!bedrock, geologyNearby: !!geo.nearby,
     listedNear, listedHere
   };
 }
@@ -310,7 +310,7 @@ function buildSections(a){
   }
   if(a.geologyKnown){
     const rock = p => title(p.lex_d) + (p.rcs_d ? ' (' + lc(p.rcs_d) + ')' : '');
-    loc.push(`Geological mapping from the British Geological Survey shows the area sits on ${a.superficial ? rock(a.superficial) + ' over ' : ''}${rock(a.bedrock)}. This is broad scale mapping, so it gives a general picture rather than the conditions under this particular building.`);
+    loc.push(`Geological mapping from the British Geological Survey shows the ${a.geologyNearby ? 'nearest mapped ground' : 'area'} sits on ${a.superficial ? rock(a.superficial) + ' over ' : ''}${rock(a.bedrock)}. This is broad scale mapping, so it gives a general picture rather than the conditions under this particular building.`);
   }
   const rv = $('radon').value;
   if(rv === '1') loc.push(`The property is not in a radon affected area according to the UK Health Security Agency's radon map.`);
@@ -405,7 +405,7 @@ function renderNotes(a){
     rows.push(['EPC', `${e['current-energy-rating']} (${e['current-energy-efficiency']}), lodged ${fmtDate(e['lodgement-date'])}`]);
     ['construction-age-band','walls-description','roof-description','floor-description','windows-description','mainheat-description','hotwater-description','main-fuel','total-floor-area','number-habitable-rooms'].forEach(k => { if(e[k]) rows.push([k.replace(/-/g,' '), e[k]]); });
   }
-  if(a.bedrock) rows.push(['Bedrock (BGS 1:625k)', a.bedrock.lex_rcs_d || a.bedrock.lex_d]);
+  if(a.bedrock) rows.push(['Bedrock (BGS 1:625k)' + (a.geologyNearby ? ', nearest within about 200 m' : ''), a.bedrock.lex_rcs_d || a.bedrock.lex_d]);
   rows.push(['Superficial (BGS 1:625k)', a.superficial ? (a.superficial.lex_rcs_d || a.superficial.lex_d) : 'None recorded']);
   a.floodAreas.slice(0,5).forEach(f => rows.push(['EA flood warning area (within 1 km)', f.label]));
   a.conservation.forEach(c => rows.push(['Conservation area', c.name + (c['designation-date'] ? ', designated ' + fmtDate(c['designation-date']) : '')]));

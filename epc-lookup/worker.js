@@ -134,14 +134,25 @@ async function deskResearch(src, params, cors) {
       api = `https://environment.data.gov.uk/flood-monitoring/id/floodAreas?lat=${lat}&long=${lon}&dist=1`;
       break;
     case "geology": {
-      const bbox = `${lon},${lat},${lon + 0.0001},${lat + 0.0001}`;
       const base = "https://ogcapi.bgs.ac.uk/collections/";
-      const q = `/items?f=json&skipGeometry=true&limit=5&bbox=${bbox}`;
-      const [bedrock, superficial] = await Promise.all([
-        getJson(base + "bgsgeology625kbedrock" + q),
-        getJson(base + "bgsgeology625ksuperficial" + q),
+      const q = (d) =>
+        `/items?f=json&skipGeometry=true&limit=5&bbox=${lon - d},${lat - d},${lon + d},${lat + d}`;
+      const point = 0.00005;
+      let [bedrock, superficial] = await Promise.all([
+        getJson(base + "bgsgeology625kbedrock" + q(point)),
+        getJson(base + "bgsgeology625ksuperficial" + q(point)),
       ]);
-      return json({ bedrock, superficial }, 200, cors);
+      // Waterside addresses can fall just outside the 1:625,000 bedrock outline
+      // (for example on a quay), so look about 200 m around and say so.
+      let nearby = false;
+      if (bedrock && !bedrock.error && !(bedrock.features || []).length) {
+        const wider = await getJson(base + "bgsgeology625kbedrock" + q(0.002));
+        if (wider && (wider.features || []).length) {
+          bedrock = wider;
+          nearby = true;
+        }
+      }
+      return json({ bedrock, superficial, nearby }, 200, cors);
     }
     case "pricepaid": {
       if (!/^[A-Z0-9 ]{5,8}$/.test(postcode)) {
